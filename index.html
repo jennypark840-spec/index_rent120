@@ -223,12 +223,12 @@ function renderKpi(){
   const ka=agg(key), aa=agg(all);
   document.getElementById('kpiRow').innerHTML = `
     <div class="kpi"><div class="label">전체 매장수</div><div class="value">${all.length}개<small>주요 ${key.length} · 기타 ${rest.length}</small></div></div>
-    <div class="kpi"><div class="label">누계 합계 매출 (1~${N}월)</div><div class="value">${fmtSales(aa.sales)}<small>백만원</small></div></div>
+    <div class="kpi"><div class="label">누계 매출 (1~${N}월)</div><div class="value">${fmtSales(aa.sales)}<small>백만원</small></div></div>
     <div class="kpi"><div class="label">주요매장 총 수수료율 (1~${N}월)</div><div class="value">${fmtRate(ka.rate)}</div></div>
     <div class="kpi"><div class="label">전체 총 수수료율 (1~${M}월)</div><div class="value">${fmtRate(o?1-p/o:null)}</div></div>
     <div class="kpi"><div class="label">브랜드 수</div><div class="value">${BRANDS.length}개</div></div>`;
-  document.getElementById('keyCount').textContent = `${key.length}개 · 수수료율 1~${N}월 확정`;
-  document.getElementById('restCount').textContent = `${rest.length}개 · 수수료율 1~${M}월 확정`;
+  document.getElementById('keyCount').textContent = `${key.length}개`;
+  document.getElementById('restCount').textContent = `${all.length}개`;
 }
 
 function brandHeader(name, a, id, note){
@@ -259,18 +259,18 @@ function render(){
   });
   document.getElementById('keySections').innerHTML = html || (Q?'<div class="empty">주요매장 중 검색 결과가 없습니다.</div>':'');
 
-  // 2. 기타 매장
-  html='';
+  // 2. 전체 임대매장 (주요 + 기타)
+  html=''; let total2=0;
   BRANDS.forEach(([b,name,ac,bg])=>{
-    const all=DATA.rest[b], list=all.filter(hit);
+    const all=[...DATA.key[b], ...DATA.rest[b]], list=all.filter(hit);
     if(!list.length) return;
-    total+=list.length;
+    total2+=list.length;
     const id='rest-'+b, open = Q ? true : openSet.has(id);
     let body='';
     if(open){
       const chs=[...new Set(all.map(s=>s.ch))].sort((x,y)=>(CH_ORDER.indexOf(x)+99)%99-(CH_ORDER.indexOf(y)+99)%99);
       chs.forEach(ch=>{
-        const cAll=all.filter(s=>s.ch===ch), cList=cAll.filter(hit);
+        const cAll=all.filter(s=>s.ch===ch).sort((x,y)=>(x.closed-y.closed)||(y.total_sales-x.total_sales)), cList=cAll.filter(hit);
         if(!cList.length) return;
         const cid=id+'-'+ch, cOpen = Q ? true : openSet.has(cid), a=agg(cAll);
         const nClosed=cAll.filter(s=>s.closed).length;
@@ -289,11 +289,11 @@ function render(){
       });
     }
     html += `<div class="brand-section ${open?'open':''}" style="--accent:${ac};--accent-bg:${bg}">
-      ${brandHeader(name, agg(all), id, ` (1~${M}월)`)}
+      ${brandHeader(name, agg(all), id, '')}
       <div class="brand-body">${body}</div></div>`;
   });
-  document.getElementById('restSections').innerHTML = html || (Q?'<div class="empty">기타 매장 중 검색 결과가 없습니다.</div>':'');
-  document.getElementById('searchResult').innerHTML = Q ? `<b>${total}개</b> 매장` : '';
+  document.getElementById('restSections').innerHTML = html || (Q?'<div class="empty">전체 임대매장 중 검색 결과가 없습니다.</div>':'');
+  document.getElementById('searchResult').innerHTML = Q ? `<b>${total2}개</b> 매장` : '';
 }
 
 // 주요매장 1~M월 수금 기준값(전매장 공통 기간 수수료율용)
